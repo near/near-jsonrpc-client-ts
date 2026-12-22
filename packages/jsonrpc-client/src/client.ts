@@ -120,8 +120,8 @@ export class NearRpcClient {
     } else {
       this.endpoint = config.endpoint;
       this.headers = config.headers || {};
-      this.timeout = config.timeout || 30000;
-      this.retries = config.retries || 3;
+      this.timeout = config.timeout ?? 30000;
+      this.retries = config.retries ?? 3;
     }
   }
 
@@ -152,17 +152,20 @@ export class NearRpcClient {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), this.timeout);
 
-        const response = await fetch(this.endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...this.headers,
-          },
-          body: JSON.stringify(request),
-          signal: controller.signal,
-        });
-
-        clearTimeout(timeoutId);
+        let response: Response;
+        try {
+          response = await fetch(this.endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...this.headers,
+            },
+            body: JSON.stringify(request),
+            signal: controller.signal,
+          });
+        } finally {
+          clearTimeout(timeoutId);
+        }
 
         let jsonResponse;
         try {
